@@ -91,7 +91,7 @@ class CongeController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(Request $request, Conge $conge)
     {
         abort_if(Auth::user()->role !== 'Commissaire', 403, 'Seul le Commissaire peut traiter les congés.');
         abort_if($conge->statut !== 'EN_ATTENTE', 400, 'Cette demande a déjà été traitée.');

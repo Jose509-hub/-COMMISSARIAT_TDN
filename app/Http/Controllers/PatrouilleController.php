@@ -19,11 +19,19 @@ class PatrouilleController extends Controller
 
     public function create()
     {
-        $personnels = Personnel::orderBy('nom')->get();
+        $personnels = Personnel::whereHas('user', fn ($q) => $q->where('est_actif', true))
+            ->whereDoesntHave('conges', function ($query) {
+                $query->where('statut', 'VALIDE')
+                      ->whereDate('date_debut', '<=', today())
+                      ->whereDate('date_fin', '>=', today());
+            })
+            ->orderBy('nom')
+            ->get();
+
         $equipements = Equipement::where('etat', 'OPERATIONNEL')
-                ->orderBy('categorie')
-                ->orderBy('code_equipement')
-                ->get();
+            ->orderBy('categorie')
+            ->orderBy('code_equipement')
+            ->get();
 
         return view('patrouilles.create', compact('personnels', 'equipements'));
     }
