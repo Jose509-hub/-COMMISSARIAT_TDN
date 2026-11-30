@@ -15,6 +15,8 @@
         @endif
 
         <a href="{{ route('conges.index') }}">Mes congés</a>
+        <a href="{{ route('equipements.index') }}">Équipements</a>
+        <a href="{{ route('patrouilles.index') }}">Patrouilles</a>
 
         <div>
             <span>{{ auth()->user()->name }} ({{ auth()->user()->role }})</span>

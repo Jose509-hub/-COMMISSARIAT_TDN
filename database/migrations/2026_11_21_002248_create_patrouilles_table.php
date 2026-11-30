@@ -15,12 +15,18 @@ return new class extends Migration
             $table->id();
             $table->string('numero_mission')->unique();
             $table->foreignId('commissaire_id')->constrained('personnels');
-            $table->foreignId('vehicule_id')->constrained('equipements');
             $table->string('secteur');
             $table->dateTime('date_heure_debut');
             $table->dateTime('date_heure_fin');
             $table->text('rapport')->nullable();
             $table->enum('statut', ['PLANIFIEE', 'EN_COURS', 'TERMINEE'])->default('PLANIFIEE');
+            $table->timestamps();
+        });
+
+        Schema::create('equipement_patrouille', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('patrouille_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('equipement_id')->constrained()->cascadeOnDelete();
             $table->timestamps();
         });
     }
