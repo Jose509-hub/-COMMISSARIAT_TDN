@@ -2,6 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AuditlogController;
+use App\Http\Controllers\CongeController;
+use App\Http\Controllers\PersonnelController;
 
 //Redirection de la racine vers le login
 Route::get('/', fn () => redirect()->route('login'));
@@ -20,8 +23,12 @@ Route::middleware('auth')->group(function () {
         return view('dashboard');
     })->name('dashboard');
 
+    //Gestion des congés
+    Route::resource('conges', CongeController::class)->only(['index', 'create', 'store', 'update']);
+
     //Espace administrateur
-    Route::middleware('role:Admin')->prefix('admin')->name('admin.')->group(function () {
-        Route::get('/test', fn () => 'Bienvenue dans l\'espace Admin')->name('test');
+    Route::middleware('role:Admin')->prefix('admin')->group(function () {
+        Route::resource('personnels', PersonnelController::class);
+        Route::get('/audit-logs', [AuditlogController::class, 'index'])->name('audit.index');
     });
 });

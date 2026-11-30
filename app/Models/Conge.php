@@ -24,8 +24,9 @@ class Conge extends Model
         return $this->belongsTo(Personnel::class);
     }
 
-    public function commissaire()
+    public function valideur()
     {
         return $this->belongsTo(Personnel::class, 'valide_par');
     }
+
 }
