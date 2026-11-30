@@ -29,25 +29,48 @@ class PersonneController extends Controller
     /**
      * Store a newly created resource in storage.
      */
+    
     public function store(Request $request)
     {
+        // Normaliser les espaces dans le nom et le prénom.
+        $request->merge([
+            'nom' => preg_replace('/\s+/u', ' ', trim((string) $request->input('nom', ''))),
+            'prenom' => preg_replace('/\s+/u', ' ', trim((string) $request->input('prenom', ''))),
+        ]);
+
+        // Définir le format du numéro selon le type de pièce.
+        $reglesNumero = ['nullable', 'string', 'max:255'];
+
+        if ($request->input('type_piece') === 'CIN') {
+            $reglesNumero[] = 'regex:/^[0-9]{10}$/';
+        } elseif ($request->input('type_piece') === 'NIF') {
+            $reglesNumero[] = 'regex:/^[0-9]{3}-[0-9]{3}-[0-9]{3}-[0-9]$/';
+        }
+
         $donnees = $request->validate([
-            'nom' => ['required', 'string', 'min:2', 'max:255'],
-            'prenom' => ['required', 'string', 'min:2', 'max:255'],
+            'nom' => ['required', 'string', 'min:2', 'max:255', 'regex:/\p{L}/u'],
+            'prenom' => ['required', 'string', 'min:2', 'max:255', 'regex:/\p{L}/u'],
             'sexe' => ['required', Rule::in(['M', 'F'])],
             'date_naissance' => ['required', 'date', 'before_or_equal:today'],
             'a_piece_identite' => ['required', 'boolean'],
             'type_piece' => ['nullable', Rule::in(['CIN', 'NIF', 'PROVISOIRE'])],
-            'numero_piece' => ['nullable', 'string', 'max:255'],
+            'numero_piece' => $reglesNumero,
             'commune' => ['required', 'string', 'max:255'],
             'adresse_complete' => ['required', 'string', 'max:255'],
-            'telephone' => ['nullable', 'string', 'max:30'],
+            'telephone' => ['nullable', 'regex:/^\+509 [0-9]{4}-[0-9]{4}$/'],
+        ], [
+            'nom.regex' => 'Le nom doit contenir au moins une lettre.',
+            'prenom.regex' => 'Le prénom doit contenir au moins une lettre.',
+            'telephone.regex' => 'Le téléphone doit respecter le format +509 0000-0000.',
+            'numero_piece.regex' => 'Le CIN doit contenir 10 chiffres ou le NIF respecter le format XXX-XXX-XXX-X.',
         ]);
 
         if ($request->boolean('a_piece_identite')) {
 
-            if (empty($donnees['type_piece']) ||
-                !in_array($donnees['type_piece'], ['CIN', 'NIF'])) {
+            if (
+                empty($donnees['type_piece']) ||
+                !in_array($donnees['type_piece'], ['CIN', 'NIF'])
+            ) {
                 return back()
                     ->withErrors(['type_piece' => 'Sélectionnez CIN ou NIF.'])
                     ->withInput();
@@ -61,7 +84,7 @@ class PersonneController extends Controller
 
             $numero = strtoupper(trim($donnees['numero_piece']));
 
-            // Vérification du numéro avant chiffrement.
+            // Vérifier que le numéro n'existe pas déjà.
             $existe = Personne::whereRaw(
                 'UPPER(TRIM(numero_piece)) = ?',
                 [$numero]
@@ -109,25 +132,48 @@ class PersonneController extends Controller
     /**
      * Update the specified resource in storage.
      */
+
     public function update(Request $request, Personne $personne)
     {
+        // Normaliser les espaces dans le nom et le prénom.
+        $request->merge([
+            'nom' => preg_replace('/\s+/u', ' ', trim((string) $request->input('nom', ''))),
+            'prenom' => preg_replace('/\s+/u', ' ', trim((string) $request->input('prenom', ''))),
+        ]);
+
+        // Définir le format du numéro selon le type de pièce.
+        $reglesNumero = ['nullable', 'string', 'max:255'];
+
+        if ($request->input('type_piece') === 'CIN') {
+            $reglesNumero[] = 'regex:/^[0-9]{10}$/';
+        } elseif ($request->input('type_piece') === 'NIF') {
+            $reglesNumero[] = 'regex:/^[0-9]{3}-[0-9]{3}-[0-9]{3}-[0-9]$/';
+        }
+
         $donnees = $request->validate([
-            'nom' => ['required', 'string', 'min:2', 'max:255'],
-            'prenom' => ['required', 'string', 'min:2', 'max:255'],
+            'nom' => ['required', 'string', 'min:2', 'max:255', 'regex:/\p{L}/u'],
+            'prenom' => ['required', 'string', 'min:2', 'max:255', 'regex:/\p{L}/u'],
             'sexe' => ['required', Rule::in(['M', 'F'])],
             'date_naissance' => ['required', 'date', 'before_or_equal:today'],
             'a_piece_identite' => ['required', 'boolean'],
             'type_piece' => ['nullable', Rule::in(['CIN', 'NIF', 'PROVISOIRE'])],
-            'numero_piece' => ['nullable', 'string', 'max:255'],
+            'numero_piece' => $reglesNumero,
             'commune' => ['required', 'string', 'max:255'],
             'adresse_complete' => ['required', 'string', 'max:255'],
-            'telephone' => ['nullable', 'string', 'max:30'],
+            'telephone' => ['nullable', 'regex:/^\+509 [0-9]{4}-[0-9]{4}$/'],
+        ], [
+            'nom.regex' => 'Le nom doit contenir au moins une lettre.',
+            'prenom.regex' => 'Le prénom doit contenir au moins une lettre.',
+            'telephone.regex' => 'Le téléphone doit respecter le format +509 0000-0000.',
+            'numero_piece.regex' => 'Le CIN doit contenir 10 chiffres ou le NIF respecter le format XXX-XXX-XXX-X.',
         ]);
 
         if ($request->boolean('a_piece_identite')) {
 
-            if (empty($donnees['type_piece']) ||
-                !in_array($donnees['type_piece'], ['CIN', 'NIF'])) {
+            if (
+                empty($donnees['type_piece']) ||
+                !in_array($donnees['type_piece'], ['CIN', 'NIF'])
+            ) {
                 return back()
                     ->withErrors(['type_piece' => 'Sélectionnez CIN ou NIF.'])
                     ->withInput();
@@ -141,12 +187,13 @@ class PersonneController extends Controller
 
             $numero = strtoupper(trim($donnees['numero_piece']));
 
+            // Exclure la personne actuelle de la recherche des doublons.
             $existe = Personne::whereRaw(
                 'UPPER(TRIM(numero_piece)) = ?',
                 [$numero]
             )
-            ->where('id', '!=', $personne->id)
-            ->exists();
+                ->where('id', '!=', $personne->id)
+                ->exists();
 
             if ($existe) {
                 return back()

@@ -237,10 +237,8 @@ class PlainteController extends Controller
             ->with('success', 'La plainte a été modifiée avec succès.');
     }
 
-
     public function valider(Plainte $plainte)
     {
-        // Vérifier que la plainte est encore un brouillon.
         if ($plainte->statut !== 'BROUILLON') {
             return back()->with(
                 'error',
@@ -248,25 +246,58 @@ class PlainteController extends Controller
             );
         }
 
-        // Générer le numéro de procès-verbal.
-        $annee = now()->year;
+        $resultat = DB::transaction(function () use ($plainte) {
 
-        $nombre = Plainte::whereYear('created_at', $annee)
-            ->whereNotNull('numero_pv')
-            ->count() + 1;
+            $plainteVerrouillee = Plainte::whereKey($plainte->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $numeroPV = sprintf('PV-%d-%05d', $annee, $nombre);
+            if ($plainteVerrouillee->statut !== 'BROUILLON') {
+                return null;
+            }
 
-        // Enregistrer le numéro et changer le statut.
-        $plainte->update([
-            'numero_pv' => $numeroPV,
-            'statut' => 'ENREGISTREE',
-        ]);
+            $annee = now()->year;
+            $prefixe = 'PV-' . $annee . '-';
+
+            $dernierPV = Plainte::whereNotNull('numero_pv')
+                ->where('numero_pv', 'LIKE', $prefixe . '%')
+                ->orderByDesc('numero_pv')
+                ->value('numero_pv');
+
+            $dernierNumero = 0;
+
+            if ($dernierPV && preg_match('/^PV-\d{4}-(\d{5})$/', $dernierPV, $match)) {
+                $dernierNumero = (int) $match[1];
+            }
+
+            $prochainNumero = $dernierNumero + 1;
+            $numeroPV = sprintf('PV-%d-%05d', $annee, $prochainNumero);
+
+            while (Plainte::where('numero_pv', $numeroPV)->exists()) {
+                $prochainNumero++;
+                $numeroPV = sprintf('PV-%d-%05d', $annee, $prochainNumero);
+            }
+
+            $plainteVerrouillee->update([
+                'numero_pv' => $numeroPV,
+                'statut' => 'ENREGISTREE',
+            ]);
+
+            return $numeroPV;
+        });
+
+        if ($resultat === null) {
+            return back()->with(
+                'error',
+                'Cette plainte a déjà été enregistrée officiellement.'
+            );
+        }
 
         return redirect()
             ->route('plaintes.show', $plainte)
-            ->with('success', 'La plainte a été validée. Numéro PV : ' . $numeroPV);
+            ->with('success', 'La plainte a été validée. Numéro PV : ' . $resultat);
     }
+
 
     public function mettreEnInstruction(Plainte $plainte)
     {
