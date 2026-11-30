@@ -1,58 +1,92 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# COMMISSARIAT_TDN — Système d'Information de Gestion d'un Commissariat de Police (SIGCP)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Application web complète développée avec **Laravel 11** et **MySQL** permettant la gestion informatisée des opérations quotidiennes d'un commissariat de police en Haïti (PNH) : accueil et suivi des plaintes, instruction des affaires judiciaires, contrôle des gardes à vue (délai légal de 48h), gestion du personnel, inventaire des équipements, planification des patrouilles, génération de rapports PDF/Excel et traçabilité par journal d'audit.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Équipe du projet & Répartition des rôles
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+* **[Nom & Prénom — Développeur 1]** : Architecture & Base de données, Authentification & RBAC, Gestion du Personnel, Affectations, Congés, Logistique (Équipements/Patrouilles) et Journal d'Audit (`AuditObserver`).
+* **[Nom & Prénom — Développeur 2]** : Module Judiciaire (Citoyens, Plaintes & Avenants, Affaires, Auditions, Pièces à conviction), Gardes à vue (alerte 48h), Transferts et modèles PDF judiciaires.
+* **[Nom & Prénom — Développeur 3]** : Intégration UI/UX responsive (Bootstrap 5 / Tailwind CSS), Tableau de bord statistique en temps réel et Exports Excel.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Fonctionnalités principales
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+* **Authentification & Contrôle d'Accès par Rôles (RBAC) :** 4 profils distincts (`Admin`, `Commissaire`, `Policier`, `Agent`) protégés par middlewares personnalisés.
+* **Ressources Humaines & Affectations :** Fiches signalétiques des agents (matricule PNH), historique des affectations par service, demande et validation des congés avec décompte automatique du solde.
+* **Suivi des Plaintes & Affaires Judiciaires :** Enregistrement des plaintes avec génération automatique des numéros de PV, gestion des victimes/témoins (y compris citoyens sans pièce d'identité via numéro provisoire), ouverture d'affaires, auditions et pièces à conviction.
+* **Gardes à Vue & Transferts :** Suivi chronométrique du délai légal de 48 heures, prolongations motivées et ordres de transfert vers le Tribunal (TPI) ou la prison civile.
+* **Logistique & Patrouilles :** Inventaire des véhicules, armes et radios, suivi des attributions/retours (kilométrage) et planification des patrouilles (filtrage automatique des agents disponibles hors congés).
+* **Journal d'Audit Immuable :** Enregistrement automatique des opérations sensibles (`CREATE`, `UPDATE`, `DELETE`) avec utilisateur, adresse IP et valeurs avant/après.
+* **Rapports & Exports :** Génération de procès-verbaux et bordereaux en **PDF (DomPDF)** et exports statistiques en **Excel (Laravel-Excel)**.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Prérequis techniques
 
-## Agentic Development
+* **PHP** >= 8.2
+* **Composer** >= 2.x
+* **MySQL** >= 8.0 ou **MariaDB** >= 10.6 (via XAMPP, WampServer ou Laragon)
+* **Node.js & NPM** (optionnel pour la compilation des assets front-end)
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+---
 
-```bash
-composer require laravel/boost --dev
+## Installation et lancement en local
 
-php artisan boost:install
-```
+1. **Cloner le dépôt :**
+   ```bash
+   git clone https://github.com
+   cd COMMISSARIAT_TDN
+   ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+2. **Installer les dépendances PHP :**
+   ```bash
+   composer install
+   ```
 
-## Contributing
+3. **Configurer l'environnement :**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+   Ouvrir le fichier `.env` et renseigner les paramètres de connexion à votre base MySQL locale :
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=commissariat_tdn
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+4. **Créer la base de données et exécuter les migrations avec les données de test :**
+   *(Assurez-vous d'avoir créé une base vide nommée `commissariat_tdn` dans phpMyAdmin ou MySQL).*
+   ```bash
+   php artisan migrate:fresh --seed
+   ```
 
-## Code of Conduct
+5. **Démarrer le serveur de développement :**
+   ```bash
+   php artisan serve
+   ```
+   L'application est accessible à l'adresse : **`http://127.0.0.1:8000`**
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## Comptes de test préconfigurés (`DatabaseSeeder`)
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Rôle | Email | Mot de passe | Périmètre d'accès |
+| :--- | :--- | :--- | :--- |
+| **Administrateur** | `admin@pnh.ht` | `password123` | Gestion des comptes, du personnel et consultation du journal d'audit |
+| **Commissaire** | `commissaire@pnh.ht` | `password123` | Supervision globale, validation des congés, clôture d'affaires, statistiques |
+| **Policier (OPJ)** | `policier@pnh.ht` | `password123` | Instruction des plaintes/affaires, gardes à vue, attribution d'équipements |
+| **Agent** | `agent@pnh.ht` | `password123` | Accueil des plaintes, consultation des patrouilles et demande de congés |
 
-## License
+---
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Livrables inclus dans le dépôt
+
+* Code source complet sous architecture **MVC Laravel 11**.
+* Fichier de dump SQL (`database/commissariat_tdn.sql`) contenant la structure et les données de démonstration.
