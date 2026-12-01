@@ -1,54 +1,71 @@
 @extends('layouts.app')
 
 @section('content')
-    <h1>Gestion du Personnel & Comptes</h1>
-    <p><a href="{{ route('personnels.create') }}">+ Ajouter un membre du personnel</a></p>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Gestion du Personnel & Comptes</h1>
+        <p class="text-muted mb-0">Effectif du commissariat, grades, affectations et accès utilisateurs</p>
+    </div>
+    <a href="{{ route('personnels.create') }}" class="btn btn-primary">
+        <i class="bi bi-person-plus me-1"></i> Nouvel agent / compte
+    </a>
+</div>
 
-    <table border="1" cellpadding="6" cellspacing="0">
-        <thead>
-            <tr>
-                <th>Matricule</th>
-                <th>Nom & Prénom</th>
-                <th>Grade</th>
-                <th>Rôle</th>
-                <th>Service / Poste actuel</th>
-                <th>Solde Congés</th>
-                <th>Statut Compte</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($personnels as $personnel)
-                @php
-                    $actuelle = $personnel->affectations->where('est_actuelle', true)->first();
-                @endphp
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
                 <tr>
-                    <td>{{ $personnel->matricule }}</td>
-                    <td>{{ $personnel->prenom }} {{ $personnel->nom }}</td>
-                    <td>{{ $personnel->grade }}</td>
-                    <td>{{ $personnel->user->role }}</td>
-                    <td>
-                        {{ $actuelle ? $actuelle->unite_ou_service . ' (' . $actuelle->poste . ')' : 'Non affecté' }}
-                    </td>
-                    <td>{{ $personnel->solde_conges }} j</td>
-                    <td>{{ $personnel->user->est_actif ? 'Actif' : 'Désactivé' }}</td>
-                    <td>
-                        <a href="{{ route('personnels.show', $personnel) }}">Détails</a> |
-                        <a href="{{ route('personnels.edit', $personnel) }}">Modifier</a> |
-                        <form action="{{ route('personnels.destroy', $personnel) }}" method="POST" style="display:inline;">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit">
-                                {{ $personnel->user->est_actif ? 'Désactiver' : 'Réactiver' }}
-                            </button>
-                        </form>
-                    </td>
+                    <th>Matricule</th>
+                    <th>Nom & Prénom</th>
+                    <th>Grade</th>
+                    <th>Unité / Poste</th>
+                    <th>Rôle</th>
+                    <th>Statut</th>
+                    <th class="text-end">Actions</th>
                 </tr>
-            @empty
-                <tr>
-                    <td colspan="8">Aucun membre du personnel enregistré.</td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @forelse($personnels as $p)
+                    @php
+                        $affectationActuelle = $p->affectations->where('est_actuelle', true)->first() ?? $p->affectations->last();
+                    @endphp
+                    <tr>
+                        <td class="fw-semibold font-monospace">{{ $p->matricule }}</td>
+                        <td>
+                            <div class="fw-semibold">{{ $p->prenom }} {{ $p->nom }}</div>
+                            <small class="text-muted">{{ $p->user?->email }}</small>
+                        </td>
+                        <td><span class="badge bg-secondary-subtle text-dark">{{ $p->grade }}</span></td>
+                        <td class="small">
+                            @if($affectationActuelle)
+                                <div>{{ $affectationActuelle->unite_ou_service }}</div>
+                                <small class="text-muted">{{ $affectationActuelle->poste }}</small>
+                            @else
+                                <span class="text-muted">-</span>
+                            @endif
+                        </td>
+                        <td><span class="badge bg-primary-subtle text-primary">{{ $p->user?->role ?? '-' }}</span></td>
+                        <td>
+                            @if($p->user?->est_actif)
+                                <span class="badge bg-success-subtle text-success">Actif</span>
+                            @else
+                                <span class="badge bg-danger-subtle text-danger">Désactivé</span>
+                            @endif
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ route('personnels.edit', $p) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil me-1"></i> Modifier
+                            </a>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">Aucun membre du personnel enregistré.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
 @endsection

@@ -1,71 +1,92 @@
 @extends('layouts.app')
 
 @section('content')
-    <h1>Gestion des Congés</h1>
-    <p>Solde disponible : <strong>{{ auth()->user()->personnel->solde_conges }} jours</strong></p>
-    <p><a href="{{ route('conges.create') }}">+ Soumettre une demande de congé</a></p>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Gestion des Congés</h1>
+        <p class="text-muted mb-0">
+            @if(auth()->user()->personnel)
+                Votre solde actuel : <span class="badge bg-primary-subtle text-primary fs-6">{{ auth()->user()->personnel->solde_conges }} jour(s)</span>
+            @else
+                Suivi des absences et permissions du personnel
+            @endif
+        </p>
+    </div>
 
-    <table border="1" cellpadding="6" cellspacing="0">
-        <thead>
-            <tr>
-                @if(in_array(auth()->user()->role, ['Commissaire', 'Admin']))
+    <a href="{{ route('conges.create') }}" class="btn btn-primary">
+        <i class="bi bi-calendar-plus me-1"></i> Demander un congé
+    </a>
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
                     <th>Agent</th>
-                @endif
-                <th>Période</th>
-                <th>Durée</th>
-                <th>Motif</th>
-                <th>Statut</th>
-                <th>Traité par</th>
-                @if(auth()->user()->role === 'Commissaire')
-                    <th>Décision</th>
-                @endif
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($conges as $conge)
-                <tr>
-                    @if(in_array(auth()->user()->role, ['Commissaire', 'Admin']))
-                        <td>{{ $conge->personnel->prenom }} {{ $conge->personnel->nom }} ({{ $conge->personnel->matricule }})</td>
+                    <th>Période</th>
+                    <th>Durée</th>
+                    <th>Motif</th>
+                    <th>Statut</th>
+                    @if(in_array(auth()->user()->role, ['Admin', 'Commissaire']))
+                        <th class="text-end">Décision</th>
                     @endif
-                    <td>Du {{ $conge->date_debut->format('d/m/Y') }} au {{ $conge->date_fin->format('d/m/Y') }}</td>
-                    <td>{{ $conge->date_debut->diffInDays($conge->date_fin) + 1 }} j</td>
-                    <td>{{ $conge->motif }}</td>
-                    <td>
-                        {{ $conge->statut }}
-                        @if($conge->motif_refus)
-                            <br><small>Motif refus : {{ $conge->motif_refus }}</small>
-                        @endif
-                    </td>
-                    <td>{{ $conge->valideur ? $conge->valideur->prenom . ' ' . $conge->valideur->nom : '-' }}</td>
-
-                    @if(auth()->user()->role === 'Commissaire')
-                        <td>
-                            @if($conge->statut === 'EN_ATTENTE')
-                                <form action="{{ route('conges.update', $conge) }}" method="POST" style="display:inline;">
-                                    @csrf
-                                    @method('PUT')
-                                    <input type="hidden" name="statut" value="VALIDE">
-                                    <button type="submit">Valider</button>
-                                </form>
-
-                                <form action="{{ route('conges.update', $conge) }}" method="POST" style="display:inline;">
-                                    @csrf
-                                    @method('PUT')
-                                    <input type="hidden" name="statut" value="REFUSE">
-                                    <input type="text" name="motif_refus" placeholder="Motif du refus" required>
-                                    <button type="submit">Refuser</button>
-                                </form>
-                            @else
-                                <em>Déjà traité</em>
-                            @endif
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($conges as $conge)
+                    <tr>
+                        <td class="fw-semibold">
+                            {{ $conge->personnel->prenom }} {{ $conge->personnel->nom }}
+                            <small class="text-muted d-block">{{ $conge->personnel->matricule }}</small>
                         </td>
-                    @endif
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="7">Aucune demande de congé enregistrée.</td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
+                        <td class="small">
+                            Du <strong>{{ \Carbon\Carbon::parse($conge->date_debut)->format('d/m/Y') }}</strong><br>
+                            Au <strong>{{ \Carbon\Carbon::parse($conge->date_fin)->format('d/m/Y') }}</strong>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary-subtle text-dark">
+                                {{ \Carbon\Carbon::parse($conge->date_debut)->diffInDays(\Carbon\Carbon::parse($conge->date_fin)) + 1 }} j
+                            </span>
+                        </td>
+                        <td class="small">{{ $conge->motif }}</td>
+                        <td>
+                            <span class="badge {{ $conge->statut === 'VALIDE' ? 'bg-success-subtle text-success' : ($conge->statut === 'REFUSE' ? 'bg-danger-subtle text-danger' : 'bg-warning-subtle text-warning') }}">
+                                {{ $conge->statut }}
+                            </span>
+                        </td>
+                        @if(in_array(auth()->user()->role, ['Admin', 'Commissaire']))
+                            <td class="text-end">
+                                @if($conge->statut === 'EN_ATTENTE')
+                                    <form action="{{ route('conges.update', $conge) }}" method="POST" class="d-inline">
+                                        @csrf
+                                        @method('PUT')
+                                        <input type="hidden" name="statut" value="VALIDE">
+                                        <button type="submit" class="btn btn-sm btn-success">
+                                            <i class="bi bi-check-lg"></i> Valider
+                                        </button>
+                                    </form>
+                                    <form action="{{ route('conges.update', $conge) }}" method="POST" class="d-inline">
+                                        @csrf
+                                        @method('PUT')
+                                        <input type="hidden" name="statut" value="REFUSE">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-x-lg"></i> Refuser
+                                        </button>
+                                    </form>
+                                @else
+                                    <span class="small text-muted">Traité</span>
+                                @endif
+                            </td>
+                        @endif
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">Aucune demande de congé enregistrée.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
 @endsection

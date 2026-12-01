@@ -1,20 +1,21 @@
 <?php
 
+use App\Http\Controllers\AffaireController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\AuditionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CongeController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EquipementController;
+use App\Http\Controllers\GardeAVueController;
 use App\Http\Controllers\PatrouilleController;
-use App\Http\Controllers\PersonnelController;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PersonneController;
+use App\Http\Controllers\PersonnelController;
+use App\Http\Controllers\PieceConvictionController;
 use App\Http\Controllers\PlainteController;
 use App\Http\Controllers\RecipisseController;
-use App\Http\Controllers\AffaireController;
-use App\Http\Controllers\GardeAVueController;
 use App\Http\Controllers\TransfertController;
-use App\Http\Controllers\AuditionController;
-use App\Http\Controllers\PieceConvictionController;
+use Illuminate\Support\Facades\Route;
 
 // Redirection de la racine vers le login
 Route::get('/', fn () => redirect()->route('login'));
@@ -29,12 +30,16 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/profil/mot-de-passe', [AuthController::class, 'showChangePassword'])->name('password.edit');
     Route::put('/profil/mot-de-passe', [AuthController::class, 'updatePassword'])->name('password.update');
-
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    Route::get('/dashboard', function () {
-        return view('dashboard');
-    })->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Exports Excel (réservés aux responsables)
+    Route::middleware('role:Admin,Commissaire,Policier')->group(function () {
+        Route::get('/exports/plaintes', [DashboardController::class, 'exportPlaintes'])->name('exports.plaintes');
+        Route::get('/exports/affaires', [DashboardController::class, 'exportAffaires'])->name('exports.affaires');
+    });
+
 
     // Gestion des congés
     Route::resource('conges', CongeController::class)->only(['index', 'create', 'store', 'update']);
@@ -53,112 +58,55 @@ Route::middleware('auth')->group(function () {
         Route::put('equipements/{equipement}', [EquipementController::class, 'update'])->name('equipements.update');
         Route::post('equipements/{equipement}/attribuer', [EquipementController::class, 'attribuer'])->name('equipements.attribuer');
         Route::post('attributions/{attribution}/retourner', [EquipementController::class, 'retourner'])->name('attributions.retourner');
+
+        Route::get('patrouilles/create', [PatrouilleController::class, 'create'])->name('patrouilles.create');
+        Route::post('patrouilles', [PatrouilleController::class, 'store'])->name('patrouilles.store');
     });
 
-    // Consultation de l'inventaire (tous les rôles connectés)
+    // Consultation équipements & patrouilles (tous les rôles connectés)
     Route::get('equipements', [EquipementController::class, 'index'])->name('equipements.index');
     Route::get('equipements/{equipement}', [EquipementController::class, 'show'])->name('equipements.show');
-
-    // Consultation et clôture/rapport de patrouille (tous les rôles connectés)
     Route::get('patrouilles', [PatrouilleController::class, 'index'])->name('patrouilles.index');
     Route::put('patrouilles/{patrouille}', [PatrouilleController::class, 'update'])->name('patrouilles.update');
 
-    // Création et planification d'une patrouille (réservées aux responsables)
-    Route::middleware('role:Admin,Commissaire,Policier')->group(function () {
-    Route::get('patrouilles/create', [PatrouilleController::class, 'create'])->name('patrouilles.create');
-    Route::post('patrouilles', [PatrouilleController::class, 'store'])->name('patrouilles.store');
-    });
+    // =========================================================
+    // MODULE JUDICIAIRE & GARDE À VUE (Développeur 2)
+    // =========================================================
+    Route::resource('personnes', PersonneController::class);
+    Route::resource('plaintes', PlainteController::class);
 
+    // Témoins & Avenants
+    Route::post('/plaintes/{plainte}/temoins', [PlainteController::class, 'ajouterTemoin'])->name('plaintes.temoins.ajouter');
+    Route::delete('/plaintes/{plainte}/temoins/{personne}', [PlainteController::class, 'supprimerTemoin'])->name('plaintes.temoins.supprimer');
+    Route::put('/plaintes/{plainte}/temoins/{personne}', [PlainteController::class, 'modifierDeposition'])->name('plaintes.temoins.modifier');
+    Route::post('/plaintes/{plainte}/avenants', [PlainteController::class, 'ajouterAvenant'])->name('plaintes.avenants.ajouter');
+    Route::delete('/plaintes/{plainte}/avenants/{avenant}', [PlainteController::class, 'supprimerAvenant'])->name('plaintes.avenants.supprimer');
+
+    // Validation, Instruction & Récépissé PDF
+    Route::patch('/plaintes/{plainte}/valider', [PlainteController::class, 'valider'])->name('plaintes.valider');
+    Route::patch('/plaintes/{plainte}/instruction', [PlainteController::class, 'mettreEnInstruction'])->name('plaintes.instruction');
+    Route::get('/plaintes/{plainte}/recipisse', [RecipisseController::class, 'generer'])->name('plaintes.recipisse');
+
+    // Affaires, Auditions & Pièces à conviction
+    Route::resource('affaires', AffaireController::class);
+    Route::patch('/affaires/{affaire}/instruction', [AffaireController::class, 'mettreEnInstruction'])->name('affaires.instruction');
+    Route::patch('/affaires/{affaire}/finaliser', [AffaireController::class, 'finaliser'])->name('affaires.finaliser');
+    Route::get('/affaires/{affaire}/auditions/create', [AuditionController::class, 'create'])->name('affaires.auditions.create');
+    Route::post('/affaires/{affaire}/auditions', [AuditionController::class, 'store'])->name('affaires.auditions.store');
+    Route::get('/affaires/{affaire}/pieces-conviction/create', [PieceConvictionController::class, 'create'])->name('affaires.pieces.create');
+    Route::post('/affaires/{affaire}/pieces-conviction', [PieceConvictionController::class, 'store'])->name('affaires.pieces.store');
+
+    // Gardes à vue & Transferts
+    Route::get('/garde-a-vues', [GardeAVueController::class, 'index'])->name('garde-a-vues.index');
+    Route::get('/garde-a-vues/create', [GardeAVueController::class, 'create'])->name('garde-a-vues.create');
+    Route::post('/garde-a-vues', [GardeAVueController::class, 'store'])->name('garde-a-vues.store');
+    Route::get('/garde-a-vues/{gardeAVue}', [GardeAVueController::class, 'show'])->name('garde-a-vues.show');
+    Route::patch('/garde-a-vues/{gardeAVue}/statut', [GardeAVueController::class, 'changerStatut'])->name('garde-a-vues.statut');
+
+    Route::get('/transferts', [TransfertController::class, 'index'])->name('transferts.index');
+    Route::get('/transferts/create', [TransfertController::class, 'create'])->name('transferts.create');
+    Route::post('/transferts', [TransfertController::class, 'store'])->name('transferts.store');
+    Route::get('/transferts/{transfert}', [TransfertController::class, 'show'])->name('transferts.show');
+    Route::patch('/transferts/{transfert}/statut', [TransfertController::class, 'changerStatut'])->name('transferts.statut');
+    Route::get('/transferts/{transfert}/ordre-pdf', [TransfertController::class, 'ordrePdf'])->name('transferts.ordre-pdf');
 });
-Route::resource('personnes', PersonneController::class);
-Route::resource('plaintes', PlainteController::class);
-
-
-/*temion*/
-Route::post('/plaintes/{plainte}/temoins', [PlainteController::class, 'ajouterTemoin'])
-    ->name('plaintes.temoins.ajouter');
-Route::delete('/plaintes/{plainte}/temoins/{personne}', [PlainteController::class, 'supprimerTemoin'])
-    ->name('plaintes.temoins.supprimer');
-Route::put('/plaintes/{plainte}/temoins/{personne}', [PlainteController::class, 'modifierDeposition'])
-    ->name('plaintes.temoins.modifier');
-
-/* avenant*/
-Route::post('/plaintes/{plainte}/avenants', [PlainteController::class, 'ajouterAvenant'])
-    ->name('plaintes.avenants.ajouter');
-Route::delete('/plaintes/{plainte}/avenants/{avenant}', [PlainteController::class, 'supprimerAvenant'])
-    ->name('plaintes.avenants.supprimer');
-
-/* valider plainte*/
-Route::patch('/plaintes/{plainte}/valider', [PlainteController::class, 'valider'])
-    ->name('plaintes.valider');
-
-/* en cours d'instruction*/
-Route::patch('/plaintes/{plainte}/instruction', [PlainteController::class, 'mettreEnInstruction'])
-    ->name('plaintes.instruction');
-
-Route::get(
-    '/plaintes/{plainte}/recipisse',
-    [RecipisseController::class, 'generer']
-)->name('plaintes.recipisse');
-
-Route::resource('affaires', AffaireController::class);
-
-// Passage d'une affaire en instruction
-Route::patch(
-    '/affaires/{affaire}/instruction',
-    [AffaireController::class, 'mettreEnInstruction']
-)->name('affaires.instruction');
-
-// Transmission ou clôture d'une affaire
-Route::patch(
-    '/affaires/{affaire}/finaliser',
-    [AffaireController::class, 'finaliser']
-)->name('affaires.finaliser');
-
-// Gestion des gardes à vue
-Route::get('/garde-a-vues', [GardeAVueController::class, 'index'])
-    ->name('garde-a-vues.index');
-Route::get('/garde-a-vues/create', [GardeAVueController::class, 'create'])
-    ->name('garde-a-vues.create');
-Route::post('/garde-a-vues', [GardeAVueController::class, 'store'])
-    ->name('garde-a-vues.store');
-Route::get('/garde-a-vues/{gardeAVue}', [GardeAVueController::class, 'show'])
-    ->name('garde-a-vues.show');
-Route::patch('/garde-a-vues/{gardeAVue}/statut', [GardeAVueController::class, 'changerStatut'])
-    ->name('garde-a-vues.statut');
-
-// Gestion des transferts
-Route::get('/transferts', [TransfertController::class, 'index'])
-    ->name('transferts.index');
-Route::get('/transferts/create', [TransfertController::class, 'create'])
-    ->name('transferts.create');
-Route::post('/transferts', [TransfertController::class, 'store'])
-    ->name('transferts.store');
-Route::get('/transferts/{transfert}', [TransfertController::class, 'show'])
-    ->name('transferts.show');
-Route::patch(
-    '/transferts/{transfert}/statut',
-    [TransfertController::class, 'changerStatut']
-)->name('transferts.statut');
-Route::get('/transferts/{transfert}/ordre-pdf', [TransfertController::class, 'ordrePdf'])
-    ->name('transferts.ordre-pdf');
-    
-// Gestion des auditions
-Route::get(
-    '/affaires/{affaire}/auditions/create',
-    [AuditionController::class, 'create']
-)->name('affaires.auditions.create');
-Route::post(
-    '/affaires/{affaire}/auditions',
-    [AuditionController::class, 'store']
-)->name('affaires.auditions.store');
-
-// Gestion des pièces à conviction
-Route::get(
-    '/affaires/{affaire}/pieces-conviction/create',
-    [PieceConvictionController::class, 'create']
-)->name('affaires.pieces.create');
-Route::post(
-    '/affaires/{affaire}/pieces-conviction',
-    [PieceConvictionController::class, 'store']
-)->name('affaires.pieces.store');

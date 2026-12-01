@@ -1,27 +1,36 @@
 @extends('layouts.app')
 
 @section('content')
-    <h1>Changer mon mot de passe</h1>
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h1 class="h4 fw-bold mb-1"><i class="bi bi-key text-primary me-2"></i>Changer mon mot de passe</h1>
+            <p class="text-muted small mb-4">Exigence de sécurité : 12 caractères minimum (majuscules, minuscules, chiffres et caractères spéciaux).</p>
 
-    <form action="{{ route('password.update') }}" method="POST">
-        @csrf
-        @method('PUT')
+            <form action="{{ route('password.update') }}" method="POST">
+                @csrf
+                @method('PUT')
 
-        <div>
-            <label for="current_password">Mot de passe actuel :</label>
-            <input type="password" id="current_password" name="current_password" required>
+                <div class="mb-3">
+                    <label for="current_password" class="form-label fw-semibold">Mot de passe actuel</label>
+                    <input type="password" id="current_password" name="current_password" class="form-control" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="password" class="form-label fw-semibold">Nouveau mot de passe</label>
+                    <input type="password" id="password" name="password" class="form-control" required>
+                </div>
+
+                <div class="mb-4">
+                    <label for="password_confirmation" class="form-label fw-semibold">Confirmer le nouveau mot de passe</label>
+                    <input type="password" id="password_confirmation" name="password_confirmation" class="form-control" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i> Mettre à jour mon mot de passe
+                </button>
+            </form>
         </div>
-
-        <div>
-            <label for="password">Nouveau mot de passe (12 caractères min. : majuscule, minuscule, chiffre, spécial) :</label>
-            <input type="password" id="password" name="password" required>
-        </div>
-
-        <div>
-            <label for="password_confirmation">Confirmer le nouveau mot de passe :</label>
-            <input type="password" id="password_confirmation" name="password_confirmation" required>
-        </div>
-
-        <button type="submit">Mettre à jour mon mot de passe</button>
-    </form>
+    </div>
+</div>
 @endsection
