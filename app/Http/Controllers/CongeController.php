@@ -93,22 +93,26 @@ class CongeController extends Controller
      */
     public function update(Request $request, Conge $conge)
     {
-        abort_if(Auth::user()->role !== 'Commissaire', 403, 'Seul le Commissaire peut traiter les congés.');
-        abort_if($conge->statut !== 'EN_ATTENTE', 400, 'Cette demande a déjà été traitée.');
+        if (! in_array(Auth::user()->role, ['Admin', 'Commissaire'])) {
+            abort(403, 'Accès non autorisé.');
+        }
+
+        // Protection anti-double validation / double déduction du solde
+        if ($conge->statut !== 'EN_ATTENTE') {
+            return back()->with('error', 'Cette demande de congé a déjà été traitée.');
+        }
 
         $validated = $request->validate([
             'statut' => ['required', Rule::in(['VALIDE', 'REFUSE'])],
-            'motif_refus' => ['required_if:statut,REFUSE', 'nullable', 'string', 'max:500'],
         ]);
 
-        $commissaire = Auth::user()->personnel;
-
-        DB::transaction(function () use ($validated, $conge, $commissaire) {
+        DB::transaction(function () use ($conge, $validated) {
             if ($validated['statut'] === 'VALIDE') {
-                $jours = $conge->date_debut->diffInDays($conge->date_fin) + 1;
+                $jours = Carbon::parse($conge->date_debut)
+                    ->diffInDays(Carbon::parse($conge->date_fin)) + 1;
 
                 if ($conge->personnel->solde_conges < $jours) {
-                    abort(422, 'Le solde de congés de cet agent est désormais insuffisant.');
+                    abort(422, 'Le solde de congés de cet agent est devenu insuffisant.');
                 }
 
                 $conge->personnel->decrement('solde_conges', $jours);
@@ -116,13 +120,11 @@ class CongeController extends Controller
 
             $conge->update([
                 'statut' => $validated['statut'],
-                'valide_par' => $commissaire->id,
-                'motif_refus' => $validated['statut'] === 'REFUSE' ? $validated['motif_refus'] : null,
+                'valide_par' => Auth::user()->personnel?->id,
             ]);
         });
 
-        return redirect()->route('conges.index')
-            ->with('success', 'La décision sur le congé a bien été enregistrée.');
+        return back()->with('success', 'Décision enregistrée avec succès.');
     }
 
     /**

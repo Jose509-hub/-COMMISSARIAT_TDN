@@ -81,5 +81,6 @@ class PatrouilleController extends Controller
         ]);
 
         return back()->with('success', 'Patrouille mise à jour.');
+    
     }
 }

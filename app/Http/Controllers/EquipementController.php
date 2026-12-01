@@ -71,9 +71,9 @@ class EquipementController extends Controller
 
     public function update(Request $request, Equipement $equipement)
     {
-        $validated = $request->validate([
+       $validated = $request->validate([
             'code_equipement' => ['required', 'string', 'max:50', Rule::unique('equipements', 'code_equipement')->ignore($equipement->id)],
-            'categorie' => ['required', Rule::in(['ARME', 'VEHICULE', 'RADIO', 'AUTRE'])],
+            'categorie' => ['required', Rule::in(['VEHICULE', 'ARME', 'RADIO', 'AUTRE'])],
             'numero_serie_ou_plaque' => ['required', 'string', 'max:80', Rule::unique('equipements', 'numero_serie_ou_plaque')->ignore($equipement->id)],
             'kilometrage_actuel' => ['nullable', 'integer', 'min:0'],
             'etat' => ['required', Rule::in(['OPERATIONNEL', 'EN_MAINTENANCE', 'HORS_SERVICE'])],
@@ -83,7 +83,9 @@ class EquipementController extends Controller
             'code_equipement' => $validated['code_equipement'],
             'categorie' => $validated['categorie'],
             'numero_serie_ou_plaque' => $validated['numero_serie_ou_plaque'],
-            'kilometrage_actuel' => $validated['kilometrage_actuel'] ?? $equipement->kilometrage_actuel,
+            'kilometrage_actuel' => $validated['categorie'] === 'VEHICULE'
+                ? ($validated['kilometrage_actuel'] ?? $equipement->kilometrage_actuel ?? 0)
+                : null,
             'etat' => $validated['etat'],
         ]);
 
@@ -117,30 +119,39 @@ class EquipementController extends Controller
 
     public function retourner(Request $request, AttributionEquipement $attribution)
     {
-        abort_if(! is_null($attribution->date_retour), 400, 'Cet équipement a déjà été retourné.');
-
-        $validated = $request->validate([
-            'etat_retour' => ['required', Rule::in(['OPERATIONNEL', 'EN_MAINTENANCE', 'HORS_SERVICE'])],
-            'kilometrage_retour' => ['nullable', 'integer', 'min:' . ($attribution->kilometrage_depart ?? 0)],
-            'observation_retour' => ['nullable', 'string', 'max:300'],
-        ]);
+        if (! is_null($attribution->date_retour)) {
+            return back()->with('error', 'Cette attribution est déjà clôturée.');
+        }
 
         $equipement = $attribution->equipement;
+        $kmMin = $attribution->kilometrage_depart ?? 0;
 
-        DB::transaction(function () use ($validated, $attribution, $equipement) {
+        $rules = [
+            'etat_retour' => ['required', Rule::in(['OPERATIONNEL', 'EN_MAINTENANCE', 'HORS_SERVICE'])],
+            'observation_retour' => ['nullable', 'string', 'max:255'],
+            'kilometrage_retour' => $equipement->categorie === 'VEHICULE'
+                ? ['required', 'integer', 'gte:' . $kmMin]
+                : ['nullable', 'integer'],
+        ];
+
+        $validated = $request->validate($rules);
+
+        DB::transaction(function () use ($attribution, $equipement, $validated) {
             $attribution->update([
                 'date_retour' => now(),
-                'kilometrage_retour' => $validated['kilometrage_retour'] ?? $equipement->kilometrage_actuel,
+                'kilometrage_retour' => $equipement->categorie === 'VEHICULE' ? $validated['kilometrage_retour'] : null,
                 'observation_retour' => $validated['observation_retour'] ?? $attribution->observation_retour,
             ]);
 
             $equipement->update([
                 'statut' => 'DISPONIBLE',
                 'etat' => $validated['etat_retour'],
-                'kilometrage_actuel' => $validated['kilometrage_retour'] ?? $equipement->kilometrage_actuel,
+                'kilometrage_actuel' => $equipement->categorie === 'VEHICULE'
+                    ? $validated['kilometrage_retour']
+                    : $equipement->kilometrage_actuel,
             ]);
         });
 
-        return back()->with('success', 'Retour d\'équipement enregistré.');
+        return back()->with('success', 'Retour de l\'équipement enregistré.');
     }
 }
