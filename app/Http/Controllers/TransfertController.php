@@ -162,12 +162,28 @@ class TransfertController extends Controller
                 ]);
             }
 
-            // Vérifier la disponibilité des policiers sur un créneau de 2 heures
+            // Vérifier la disponibilité des policiers à la date prévue
             $debut = \Carbon\Carbon::parse($validated['date_heure_prevue']);
-            $fin = $debut->copy()->addHours(2);
+            $dateTransfert = $debut->toDateString();
 
             foreach ($validated['personnel_ids'] as $personnelId) {
 
+                // Vérifier si le policier possède un congé validé
+                // couvrant la date prévue du transfert
+                $enConge = DB::table('conges')
+                    ->where('personnel_id', $personnelId)
+                    ->where('statut', 'VALIDE')
+                    ->whereDate('date_debut', '<=', $dateTransfert)
+                    ->whereDate('date_fin', '>=', $dateTransfert)
+                    ->exists();
+
+                if ($enConge) {
+                    throw ValidationException::withMessages([
+                        'personnel_ids' => 'Un des policiers sélectionnés est en congé à la date prévue du transfert.'
+                    ]);
+                }
+
+                // Vérifier si le policier participe déjà à un autre transfert actif
                 $dejaAffecte = DB::table('personnel_transfert')
                     ->join(
                         'transferts',
@@ -177,19 +193,14 @@ class TransfertController extends Controller
                     )
                     ->where('personnel_transfert.personnel_id', $personnelId)
                     ->whereIn('transferts.statut', ['PLANIFIE', 'EN_COURS'])
-                    ->whereBetween('transferts.date_heure_prevue', [
-                        $debut->copy()->subHours(2),
-                        $fin
-                    ])
                     ->exists();
 
                 if ($dejaAffecte) {
                     throw ValidationException::withMessages([
-                        'personnel_ids' => 'Un des policiers sélectionnés est déjà affecté à un autre transfert sur ce créneau.'
+                        'personnel_ids' => 'Un des policiers sélectionnés participe déjà à un autre transfert non terminé.'
                     ]);
                 }
             }
-
             // Vérifier que le véhicule n'est pas déjà réservé sur ce créneau
             $debut = \Carbon\Carbon::parse($validated['date_heure_prevue']);
             $fin = $debut->copy()->addHours(2);
