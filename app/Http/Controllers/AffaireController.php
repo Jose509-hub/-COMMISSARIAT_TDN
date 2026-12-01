@@ -210,7 +210,12 @@ class AffaireController extends Controller
             ->latest()
             ->get();
 
-        return view('affaires.edit', compact('affaire', 'commissaires', 'plaintes'));
+        $personnels = DB::table('personnels')
+            ->select('id', 'nom', 'prenom', 'matricule', 'grade')
+            ->orderBy('nom')
+            ->get();
+
+        return view('affaires.edit', compact('affaire', 'commissaires', 'plaintes', 'personnels'));
     }
 
     /**
