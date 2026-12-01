@@ -19,6 +19,9 @@ Route::middleware('guest')->group(function () {
 
 // Routes protégées (Utilisateurs connectés seulement)
 Route::middleware('auth')->group(function () {
+    Route::get('/profil/mot-de-passe', [AuthController::class, 'showChangePassword'])->name('password.edit');
+    Route::put('/profil/mot-de-passe', [AuthController::class, 'updatePassword'])->name('password.update');
+
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/dashboard', function () {

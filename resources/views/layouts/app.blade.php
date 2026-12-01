@@ -20,6 +20,7 @@
 
         <div>
             <span>{{ auth()->user()->name }} ({{ auth()->user()->role }})</span>
+            <a href="{{ route('password.edit') }}">Mot de passe</a>
             <form action="{{ route('logout') }}" method="POST" style="display:inline;">
                 @csrf
                 <button type="submit">Se déconnecter</button>

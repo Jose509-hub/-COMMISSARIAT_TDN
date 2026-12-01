@@ -12,9 +12,10 @@
             @csrf
 
             <div>
-                <input type="email" name="email" value="{{ old('email') }}" placeholder="Email" required>
-                @error('email')
-                    <span style="color:red">{{ $message }}</span>
+                <label for="matricule">Matricule PNH :</label>
+                <input type="text" id="matricule" name="matricule" value="{{ old('matricule') }}" placeholder="Ex: PNH-ADM-001" required autofocus>
+                @error('matricule')
+                    <div style="color:red;">{{ $message }}</div>
                 @enderror
             </div>
 

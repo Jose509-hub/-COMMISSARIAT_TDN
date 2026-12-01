@@ -2,110 +2,155 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use App\Models\Affectation;
+use App\Models\Conge;
+use App\Models\Equipement;
 use App\Models\Personnel;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
+        $password = Hash::make('Pnh@2026!Admin');
+
         $comptes = [
             [
                 'email' => 'admin@pnh.ht',
                 'role' => 'Admin',
                 'matricule' => 'PNH-ADM-001',
-                'nom' => 'Pierre',
                 'prenom' => 'Jean',
-                'sexe' => 'M',
-                'date_naissance' => '1985-03-15',
-                'grade' => 'Administrateur Système',
-                'adresse' => 'Rue 12 A, Cap-Haïtien',
-                'telephone' => '+509 3700-0001',
-                'unite' => 'Cellule Informatique',
-                'poste' => 'Administrateur SIGCP',
+                'nom' => 'Baptiste',
+                'grade' => 'Inspecteur Principal',
+                'telephone' => '+509 3700-1001',
+                'poste' => 'Administration & RH',
             ],
             [
                 'email' => 'commissaire@pnh.ht',
                 'role' => 'Commissaire',
-                'matricule' => 'PNH-COM-010',
-                'nom' => 'Duval',
-                'prenom' => 'Antoine',
-                'sexe' => 'M',
-                'date_naissance' => '1978-07-22',
-                'grade' => 'Commissaire Principal',
-                'adresse' => 'Vertières, Cap-Haïtien',
-                'telephone' => '+509 3700-0002',
-                'unite' => 'Direction du Commissariat',
-                'poste' => 'Responsable de Juridiction',
+                'matricule' => 'PNH-COM-001',
+                'prenom' => 'Marie',
+                'nom' => 'Toussaint',
+                'sexe' => 'F',
+                'grade' => 'Commissaire de Police',
+                'telephone' => '+509 3700-1002',
+                'poste' => 'Commandement',
             ],
             [
                 'email' => 'policier@pnh.ht',
                 'role' => 'Policier',
-                'matricule' => 'PNH-OPJ-045',
-                'nom' => 'Jean-Baptiste',
-                'prenom' => 'Marc',
-                'sexe' => 'M',
-                'date_naissance' => '1989-11-04',
-                'grade' => 'Inspecteur Principal',
-                'adresse' => 'Haut-du-Cap, Cap-Haïtien',
-                'telephone' => '+509 3700-0003',
-                'unite' => 'Brigade Criminelle / OPJ',
-                'poste' => 'Enquêteur Judiciaire',
+                'matricule' => 'PNH-POL-001',
+                'prenom' => 'Pierre',
+                'nom' => 'Dessalines',
+                'grade' => 'Inspecteur de Police',
+                'telephone' => '+509 3700-1003',
+                'poste' => 'Police Judiciaire',
             ],
             [
                 'email' => 'agent@pnh.ht',
                 'role' => 'Agent',
-                'matricule' => 'PNH-AGT-112',
-                'nom' => 'Etienne',
-                'prenom' => 'Paul',
-                'sexe' => 'M',
-                'date_naissance' => '1995-05-19',
-                'grade' => 'Agent III',
-                'adresse' => 'Petite-Anse, Cap-Haïtien',
-                'telephone' => '+509 3700-0004',
-                'unite' => 'Brigade d\'Intervention',
-                'poste' => 'Agent de Patrouille',
+                'matricule' => 'PNH-AGT-001',
+                'prenom' => 'Claire',
+                'nom' => 'Michel',
+                'sexe' => 'F',
+                'grade' => 'Agent II',
+                'telephone' => '+509 3700-1004',
+                'poste' => 'Accueil & Patrouille',
             ],
         ];
 
+        $personnels = [];
+
         foreach ($comptes as $data) {
-            $user = User::create([
-                'email' => $data['email'],
-                'password' => Hash::make('password123'),
-                'role' => $data['role'],
-                'est_actif' => true,
-            ]);
+            $user = User::firstOrCreate(
+                ['email' => $data['email']],
+                [
+                    'password' => $password,
+                    'role' => $data['role'],
+                    'est_actif' => true,
+                ]
+            );
 
-            $personnel = Personnel::create([
-                'user_id' => $user->id,
-                'matricule' => $data['matricule'],
-                'nom' => $data['nom'],
-                'prenom' => $data['prenom'],
-                'sexe' => $data['sexe'],
-                'date_naissance' => $data['date_naissance'],
-                'grade' => $data['grade'],
-                'adresse' => $data['adresse'],
-                'telephone' => $data['telephone'],
-                'solde_conges' => 20,
-            ]);
+            $personnel = Personnel::firstOrCreate(
+                ['matricule' => $data['matricule']],
+                [
+                    'user_id' => $user->id,
+                    'prenom' => $data['prenom'],
+                    'nom' => $data['nom'],
+                    'sexe' => $data['sexe'] ?? 'M',
+                    'date_naissance' => $data['date_naissance'] ?? '1988-05-15',
+                    'grade' => $data['grade'],
+                    'adresse' => $data['adresse'] ?? 'Cap-Haïtien, Nord, Haïti',
+                    'telephone' => $data['telephone'],
+                ]
+            );
 
-            Affectation::create([
-                'personnel_id' => $personnel->id,
-                'unite_ou_service' => $data['unite'],
-                'poste' => $data['poste'],
-                'date_debut' => now()->subYear(),
-                'est_actuelle' => true,
-            ]);
+            Affectation::firstOrCreate(
+                [
+                    'personnel_id' => $personnel->id,
+                    'unite_ou_service' => $data['unite_ou_service'] ?? $data['poste'],
+                    'poste' => $data['poste'],
+                ],
+                [
+                    'date_debut' => now()->subMonths(6)->toDateString(),
+                    'date_fin' => null,
+                    'est_actuelle' => true,
+                ]
+            );
+
+            $personnels[$data['role']] = $personnel;
+        }
+
+        // Exemple de congé validé pour tester le filtrage des patrouilles
+        if (isset($personnels['Agent'])) {
+            Conge::firstOrCreate(
+                [
+                    'personnel_id' => $personnels['Agent']->id,
+                    'date_debut' => now()->subDays(2)->toDateString(),
+                    'date_fin' => now()->addDays(5)->toDateString(),
+                ],
+                [
+                    'motif' => 'Congé annuel autorisé',
+                    'statut' => 'VALIDE',
+                ]
+            );
+        }
+
+        // Équipements de test (véhicules, armes, radios)
+        $equipements = [
+            [
+                'code_equipement' => 'EQ-VEH-001',
+                'categorie' => 'VEHICULE',
+                'numero_serie_ou_plaque' => 'SE-1042',
+                'kilometrage_actuel' => 24500,
+                'etat' => 'OPERATIONNEL',
+                'statut' => 'DISPONIBLE',
+            ],
+            [
+                'code_equipement' => 'EQ-ARM-001',
+                'categorie' => 'ARME',
+                'numero_serie_ou_plaque' => 'GLK19-88412',
+                'kilometrage_actuel' => null,
+                'etat' => 'OPERATIONNEL',
+                'statut' => 'DISPONIBLE',
+            ],
+            [
+                'code_equipement' => 'EQ-RAD-001',
+                'categorie' => 'RADIO',
+                'numero_serie_ou_plaque' => 'MOT-77390',
+                'kilometrage_actuel' => null,
+                'etat' => 'OPERATIONNEL',
+                'statut' => 'DISPONIBLE',
+            ],
+        ];
+
+        foreach ($equipements as $eq) {
+            Equipement::firstOrCreate(
+                ['code_equipement' => $eq['code_equipement']],
+                $eq
+            );
         }
     }
 }
-

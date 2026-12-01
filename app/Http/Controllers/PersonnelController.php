@@ -9,8 +9,7 @@ use App\Models\Personnel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
-
-
+use Illuminate\Validation\Rules\Password;
 
 
 class PersonnelController extends Controller
@@ -40,7 +39,7 @@ class PersonnelController extends Controller
         $validated = $request->validate([
             // Champs User
             'email' => ['required', 'email', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', Password::min(12)->mixedCase()->numbers()->symbols()],
             'role' => ['required', Rule::in(['Admin', 'Commissaire', 'Policier', 'Agent'])],
 
             // Champs Personnel
@@ -123,7 +122,7 @@ class PersonnelController extends Controller
     {
             $validated = $request->validate([
             'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($personnel->user_id)],
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => ['nullable', Password::min(12)->mixedCase()->numbers()->symbols()],
             'role' => ['required', Rule::in(['Admin', 'Commissaire', 'Policier', 'Agent'])],
 
             'matricule' => ['required', 'string', 'regex:/^PNH-[A-Z0-9]{3,4}-\d{3,4}$/', Rule::unique('personnels', 'matricule')->ignore($personnel->id)],
