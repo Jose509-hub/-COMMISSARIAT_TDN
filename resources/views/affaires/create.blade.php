@@ -78,11 +78,10 @@
                     <select name="commissaire_id" class="form-select" required>
                         <option value="">Sélectionner un commissaire</option>
 
-                        @foreach($personnels as $personnel)
-                            <option value="{{ $personnel->id }}"
-                                {{ old('commissaire_id') == $personnel->id ? 'selected' : '' }}>
-                                {{ $personnel->prenom }} {{ $personnel->nom }}
-                                — {{ $personnel->grade }}
+                        @foreach($commissaires as $commissaire)
+                            <option value="{{ $commissaire->id }}"
+                                {{ old('commissaire_id') == $commissaire->id ? 'selected' : '' }}>
+                                {{ $commissaire->prenom }} {{ $commissaire->nom }} - {{ $commissaire->grade }}
                             </option>
                         @endforeach
                     </select>

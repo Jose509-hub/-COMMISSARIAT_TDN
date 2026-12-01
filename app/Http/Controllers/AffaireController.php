@@ -47,13 +47,26 @@ class AffaireController extends Controller
             ->orderBy('nom')
             ->get();
 
+        $commissaires = DB::table('personnels')
+            ->join('users', 'personnels.user_id', '=', 'users.id')
+            ->where('users.role', 'Commissaire')
+            ->select(
+                'personnels.id',
+                'personnels.nom',
+                'personnels.prenom',
+                'personnels.matricule',
+                'personnels.grade'
+            )
+            ->orderBy('personnels.nom')
+            ->get();
+
         $plaintes = Plainte::with('victime')
             ->whereIn('statut', ['ENREGISTREE', 'EN_COURS_INSTRUCTION'])
             ->whereNotNull('numero_pv')
             ->latest()
             ->get();
 
-        return view('affaires.create', compact('personnels', 'plaintes'));
+        return view('affaires.create', compact('personnels', 'commissaires', 'plaintes'));
     }
 
     /**
@@ -63,7 +76,21 @@ class AffaireController extends Controller
     {
         $validated = $request->validate([
             'enqueteur_id' => ['required', 'exists:personnels,id'],
-            'commissaire_id' => ['required', 'exists:personnels,id'],
+            'commissaire_id' => [
+                'required',
+                'integer',
+                function ($attribute, $value, $fail) {
+                    $estCommissaire = DB::table('personnels')
+                        ->join('users', 'personnels.user_id', '=', 'users.id')
+                        ->where('personnels.id', $value)
+                        ->where('users.role', 'Commissaire')
+                        ->exists();
+
+                    if (!$estCommissaire) {
+                        $fail('Le personnel sélectionné doit avoir le rôle Commissaire.');
+                    }
+                },
+            ],
             'titre' => ['required', 'string', 'max:255'],
             'qualification_penale' => ['required', 'string', 'max:255'],
             'plaintes' => ['required', 'array', 'min:1'],
@@ -164,9 +191,17 @@ class AffaireController extends Controller
                 ->with('error', 'Cette affaire ne peut plus être modifiée.');
         }
 
-        $personnels = DB::table('personnels')
-            ->select('id', 'nom', 'prenom', 'matricule', 'grade')
-            ->orderBy('nom')
+        $commissaires = DB::table('personnels')
+            ->join('users', 'personnels.user_id', '=', 'users.id')
+            ->where('users.role', 'Commissaire')
+            ->select(
+                'personnels.id',
+                'personnels.nom',
+                'personnels.prenom',
+                'personnels.matricule',
+                'personnels.grade'
+            )
+            ->orderBy('personnels.nom')
             ->get();
 
         $plaintes = Plainte::with('victime')
@@ -175,7 +210,7 @@ class AffaireController extends Controller
             ->latest()
             ->get();
 
-        return view('affaires.edit', compact('affaire', 'personnels', 'plaintes'));
+        return view('affaires.edit', compact('affaire', 'commissaires', 'plaintes'));
     }
 
     /**
@@ -193,7 +228,21 @@ class AffaireController extends Controller
 
         $validated = $request->validate([
             'enqueteur_id' => ['required', 'exists:personnels,id'],
-            'commissaire_id' => ['required', 'exists:personnels,id'],
+            'commissaire_id' => [
+                'required',
+                'integer',
+                function ($attribute, $value, $fail) {
+                    $estCommissaire = DB::table('personnels')
+                        ->join('users', 'personnels.user_id', '=', 'users.id')
+                        ->where('personnels.id', $value)
+                        ->where('users.role', 'Commissaire')
+                        ->exists();
+
+                    if (!$estCommissaire) {
+                        $fail('Le personnel sélectionné doit avoir le rôle Commissaire.');
+                    }
+                },
+            ],
             'titre' => ['required', 'string', 'max:255'],
             'qualification_penale' => ['required', 'string', 'max:255'],
             'plaintes' => ['required', 'array', 'min:1'],
