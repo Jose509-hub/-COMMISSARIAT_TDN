@@ -30,4 +30,9 @@ class Patrouille extends Model
         return $this->belongsToMany(Personnel::class, 'patrouille_personnel')
                     ->withTimestamps();
     }
+
+    public function commissaire()
+    {
+        return $this->belongsTo(Personnel::class, 'commissaire_id');
+    }
 }
