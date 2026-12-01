@@ -60,7 +60,13 @@ class GardeAVueController extends Controller
             ->orderBy('numero_affaire')
             ->get();
 
-        $personnes = Personne::orderBy('nom')
+        $personnes = Personne::whereNotExists(function ($query) {
+            $query->select(DB::raw(1))
+                ->from('garde_a_vues')
+                ->whereColumn('garde_a_vues.suspect_id', 'personnes.id')
+                ->where('garde_a_vues.statut', 'EN_GAV');
+        })
+            ->orderBy('nom')
             ->orderBy('prenom')
             ->get();
 
@@ -83,7 +89,21 @@ class GardeAVueController extends Controller
     {
        $validated = $request->validate([
             'affaire_id' => ['required', 'exists:affaires,id'],
-            'suspect_id' => ['required', 'exists:personnes,id'],
+            'suspect_id' => [
+                'required',
+                'integer',
+                'exists:personnes,id',
+                function ($attribute, $value, $fail) {
+                    $dejaEnGAV = DB::table('garde_a_vues')
+                        ->where('suspect_id', $value)
+                        ->where('statut', 'EN_GAV')
+                        ->exists();
+
+                    if ($dejaEnGAV) {
+                        $fail('Cette personne possède déjà une garde à vue en cours.');
+                    }
+                },
+            ],
             'policier_id' => ['required', 'exists:personnels,id'],
             'date_heure_debut' => [
                 'required',
