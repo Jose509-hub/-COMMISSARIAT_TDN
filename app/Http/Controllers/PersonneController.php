@@ -57,11 +57,11 @@ class PersonneController extends Controller
             'numero_piece' => $reglesNumero,
             'commune' => ['required', 'string', 'max:255'],
             'adresse_complete' => ['required', 'string', 'max:255'],
-            'telephone' => ['nullable', 'regex:/^\+509 [0-9]{4}-[0-9]{4}$/'],
+            'telephone' => ['nullable', 'regex:/^[0-9]{8}$/'],
         ], [
             'nom.regex' => 'Le nom doit contenir au moins une lettre.',
             'prenom.regex' => 'Le prénom doit contenir au moins une lettre.',
-            'telephone.regex' => 'Le téléphone doit respecter le format +509 0000-0000.',
+            'telephone.regex' => 'Le téléphone doit contenir exactement 8 chiffres.',
             'numero_piece.regex' => 'Le CIN doit contenir 10 chiffres ou le NIF respecter le format XXX-XXX-XXX-X.',
         ]);
 

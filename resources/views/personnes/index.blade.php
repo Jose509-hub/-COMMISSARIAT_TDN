@@ -58,7 +58,7 @@
 
                                 <td>{{ $personne->commune }}</td>
 
-                                <td>{{ $personne->telephone ?? 'Non renseigné' }}</td>
+                                <td>{{ $personne->telephone ? '+509 ' . $personne->telephone : 'Non renseigné' }}</td>
 
                                 <td class="text-center">
                                     <a href="{{ route('personnes.show', $personne) }}"

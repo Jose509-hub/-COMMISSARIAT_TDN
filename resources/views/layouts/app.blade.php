@@ -248,6 +248,6 @@
     </div>
 
     <script src="{{ asset('assets/js/bootstrap.bundle.min.js') }}"></script>
-    @stack('scripts')
+    @yield('scripts')
 </body>
 </html>
