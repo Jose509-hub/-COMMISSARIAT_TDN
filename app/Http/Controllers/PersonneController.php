@@ -106,7 +106,14 @@ class PersonneController extends Controller
             $donnees['a_piece_identite'] = false;
         }
 
-        Personne::create($donnees);
+        $personne = Personne::create($donnees);
+
+        if ($request->filled('redirect_to')) {
+            $separator = str_contains($request->input('redirect_to'), '?') ? '&' : '?';
+
+            return redirect($request->input('redirect_to') . $separator . 'victime_id=' . $personne->id)
+                ->with('success', 'Citoyen enregistré et sélectionné automatiquement.');
+        }
 
         return redirect()
             ->route('personnes.index')

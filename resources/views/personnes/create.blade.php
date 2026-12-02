@@ -16,6 +16,7 @@
 
         <form action="{{ route('personnes.store') }}" method="POST">
             @csrf
+            <input type="hidden" name="redirect_to" value="{{ request('redirect_to') }}">
 
             <h6 class="text-primary fw-bold mb-3">
                 <i class="bi bi-person me-2"></i>Informations personnelles

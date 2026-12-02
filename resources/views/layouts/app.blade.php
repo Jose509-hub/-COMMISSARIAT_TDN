@@ -155,17 +155,20 @@
             <a class="nav-link {{ request()->routeIs('plaintes.*') ? 'active' : '' }}" href="{{ route('plaintes.index') }}">
                 <i class="bi bi-file-earmark-text"></i> Plaintes
             </a>
-            <a class="nav-link {{ request()->routeIs('affaires.*') ? 'active' : '' }}" href="{{ route('affaires.index') }}">
-                <i class="bi bi-folder2-open"></i> Affaires
-            </a>
+
+            @if(in_array(auth()->user()->role, ['Admin', 'Commissaire', 'Policier']))
+                <a class="nav-link {{ request()->routeIs('affaires.*') ? 'active' : '' }}" href="{{ route('affaires.index') }}">
+                    <i class="bi bi-folder2-open"></i> Affaires
+                </a>
 
             <div class="sidebar-section">Garde à vue & Détention</div>
-            <a class="nav-link {{ request()->routeIs('garde-a-vues.*') ? 'active' : '' }}" href="{{ route('garde-a-vues.index') }}">
-                <i class="bi bi-lock"></i> Gardes à vue (48h)
-            </a>
-            <a class="nav-link {{ request()->routeIs('transferts.*') ? 'active' : '' }}" href="{{ route('transferts.index') }}">
-                <i class="bi bi-truck"></i> Transferts
-            </a>
+                <a class="nav-link {{ request()->routeIs('garde-a-vues.*') ? 'active' : '' }}" href="{{ route('garde-a-vues.index') }}">
+                    <i class="bi bi-lock"></i> Gardes à vue (48h)
+                </a>
+                <a class="nav-link {{ request()->routeIs('transferts.*') ? 'active' : '' }}" href="{{ route('transferts.index') }}">
+                    <i class="bi bi-truck"></i> Transferts
+                </a>
+            @endif
 
             <div class="sidebar-section">Opérations & Logistique</div>
             <a class="nav-link {{ request()->routeIs('equipements.*') ? 'active' : '' }}" href="{{ route('equipements.index') }}">

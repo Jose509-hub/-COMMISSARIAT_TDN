@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Enregistrer une plainte')
@@ -53,9 +52,15 @@
                     @enderror
                 </div>
 
-                {{-- Victime --}}
+                {{-- Victime + Bouton raccourci Nouveau citoyen --}}
                 <div class="col-md-6">
-                    <label class="form-label">Victime *</label>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label mb-0">Victime *</label>
+                        <a href="{{ route('personnes.create', ['redirect_to' => route('plaintes.create')]) }}"
+                           class="btn btn-sm btn-outline-primary py-0 px-2">
+                            <i class="bi bi-person-plus me-1"></i> Nouveau citoyen
+                        </a>
+                    </div>
 
                     <select name="victime_id"
                             class="form-select @error('victime_id') is-invalid @enderror"
@@ -65,7 +70,7 @@
 
                         @foreach($personnes as $personne)
                             <option value="{{ $personne->id }}"
-                                {{ old('victime_id') == $personne->id ? 'selected' : '' }}>
+                                {{ (old('victime_id') ?? request('victime_id')) == $personne->id ? 'selected' : '' }}>
                                 {{ $personne->prenom }}
                                 {{ mb_strtoupper($personne->nom) }}
                             </option>
@@ -85,7 +90,7 @@
                     <input type="datetime-local"
                            name="date_depot"
                            class="form-control @error('date_depot') is-invalid @enderror"
-                           value="{{ old('date_depot') }}"
+                           value="{{ old('date_depot', now()->format('Y-m-d\TH:i')) }}"
                            required>
 
                     @error('date_depot')

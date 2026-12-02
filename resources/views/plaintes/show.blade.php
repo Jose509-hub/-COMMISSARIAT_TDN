@@ -49,35 +49,39 @@
 
 
             {{-- Bouton de validation --}}
-            @if($plainte->statut === 'BROUILLON')
-                <form action="{{ route('plaintes.valider', $plainte) }}"
-                    method="POST"
-                    onsubmit="return confirm('Voulez-vous vraiment valider officiellement cette plainte ?');">
+            @if(in_array(auth()->user()->role, ['Admin', 'Commissaire', 'Policier']))
+                @if($plainte->statut === 'BROUILLON')
+                    <form action="{{ route('plaintes.valider', $plainte) }}"
+                        method="POST"
+                        onsubmit="return confirm('Voulez-vous vraiment valider officiellement cette plainte ?');">
 
-                    @csrf
-                    @method('PATCH')
+                        @csrf
+                        @method('PATCH')
 
-                    <button type="submit" class="btn btn-success">
-                        <i class="bi bi-check-circle me-1"></i>
-                        Valider officiellement
-                    </button>
-                </form>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle me-1"></i>
+                            Valider officiellement
+                        </button>
+                    </form>
+                @endif
             @endif
 
             {{-- En cours d'instruction --}}
-            @if($plainte->statut === 'ENREGISTREE')
-                <form action="{{ route('plaintes.instruction', $plainte) }}"
-                    method="POST"
-                    onsubmit="return confirm('Voulez-vous mettre cette plainte en cours d’instruction ?');">
+            @if(in_array(auth()->user()->role, ['Admin', 'Commissaire', 'Policier']))
+                @if($plainte->statut === 'ENREGISTREE')
+                    <form action="{{ route('plaintes.instruction', $plainte) }}"
+                        method="POST"
+                        onsubmit="return confirm('Voulez-vous mettre cette plainte en cours d’instruction ?');">
 
-                    @csrf
-                    @method('PATCH')
+                        @csrf
+                        @method('PATCH')
 
-                    <button type="submit" class="btn btn-warning">
-                        <i class="bi bi-search me-1"></i>
-                        Mettre en instruction
-                    </button>
-                </form>
+                        <button type="submit" class="btn btn-warning">
+                            <i class="bi bi-search me-1"></i>
+                            Mettre en instruction
+                        </button>
+                    </form>
+                @endif
             @endif
 
             @if($plainte->statut !== 'BROUILLON')
