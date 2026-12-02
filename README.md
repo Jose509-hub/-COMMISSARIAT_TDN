@@ -6,9 +6,9 @@ Application web complète développée avec **Laravel 13** et **MySQL** permetta
 
 ## Équipe du projet & Répartition des pôles
 
-* **[Nom & Prénom — Membre 1]** : Architecture & Base de données, Authentification sécurisée par Matricule PNH (`RG-01` à `RG-03`), Gestion du Personnel, Affectations, Congés, Logistique (Équipements/Patrouilles), Journal d'Audit (`AuditObserver`), Tableau de bord statistique, Exports Excel et Intégration UI/UX Bootstrap 5.
-* **[Nom & Prénom — Membre 2]** : Module Judiciaire (Citoyens, Plaintes & Avenants, Affaires, Auditions, Pièces à conviction), Gardes à vue (contrôle 48h), Transferts et modèles PDF judiciaires (DomPDF).
-* **[Nom & Prénom — Membre 3]** *(le cas échéant)* : Contribution UI/UX et tests fonctionnels.
+* **[Ilsaint Josaphat — Membre 1]** : Architecture & Base de données, Authentification sécurisée par Matricule PNH, Gestion du Personnel, Affectations, Congés, Logistique (Équipements/Patrouilles), Journal d'Audit (`AuditObserver`), 
+* **[Abellard Ainsmy Alonce — Membre 2]** : Module Judiciaire (Citoyens, Plaintes & Avenants, Affaires, Auditions, Pièces à conviction), Gardes à vue (contrôle 48h), Transferts et modèles PDF judiciaires (DomPDF).
+* **[Etienne Weel-Hander — Membre 3]** :Tableau de bord statistique, Exports Excel et Intégration UI/UX Bootstrap 5.
 
 ---
 
